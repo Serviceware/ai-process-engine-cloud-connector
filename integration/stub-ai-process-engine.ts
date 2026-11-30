@@ -74,6 +74,24 @@ export class StubConnection {
     this.transport.pause();
   }
 
+  /**
+   * Keeps reading but discards every frame, so the connector's close frame is
+   * never answered while a closed connection is still noticed.
+   */
+  ignoreFrames(): void {
+    this.transport.removeAllListeners("data");
+    this.transport.on("data", () => undefined);
+  }
+
+  /**
+   * Sends a close frame with code 1000, discards the connector's answer and
+   * never ends the TCP connection, so only the connector can end it.
+   */
+  closeWithoutEnding(): void {
+    this.ignoreFrames();
+    this.transport.write(Buffer.from([0x88, 0x02, 0x03, 0xe8]));
+  }
+
   terminate(): void {
     this.socket.terminate();
   }

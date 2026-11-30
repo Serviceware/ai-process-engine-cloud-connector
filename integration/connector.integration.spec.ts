@@ -499,6 +499,76 @@ test.skipIf(process.platform === "win32")(
   },
 );
 
+test("closes the previous connection on reconnect when the engine never answers the close frame", async () => {
+  await withConnector({}, async ({ engine, target, connector }) => {
+    const previous = await engine.connection(0);
+    let previousClosed = false;
+    void previous.closed.then(() => (previousClosed = true));
+    previous.ignoreFrames();
+
+    await connector.writeConfig(connectorConfig(target, { heartbeatIntervalSeconds: 2 }));
+
+    await engine.connection(1);
+    await waitFor(() => previousClosed || undefined, "previous connection to close");
+    await connector.waitUntilReady();
+
+    expect(engine.connections.length).toStrictEqual(2);
+  });
+});
+
+test("reconnects when the engine starts a close and never ends the connection", async () => {
+  // The fixture disables the heartbeat timeout, so only the close timeout can end the connection.
+  await withConnector({}, async ({ engine, connector }) => {
+    const previous = await engine.connection(0);
+    let previousClosed = false;
+    void previous.closed.then(() => (previousClosed = true));
+
+    previous.closeWithoutEnding();
+
+    await engine.connection(1);
+    await waitFor(() => previousClosed || undefined, "previous connection to close");
+    await connector.waitUntilReady();
+
+    expect(engine.connections.length).toStrictEqual(2);
+  });
+});
+
+test("cancels a forwarded request when its connection closes, so the next connection gets the slot", async () => {
+  let releaseSlow!: () => void;
+  const slowReleased = new Promise<void>((resolve) => (releaseSlow = resolve));
+  await withConnector(
+    {
+      env: { CLOUD_CONNECTOR_MAX_CONCURRENT_REQUESTS: "1" },
+      target: async (request) => {
+        if (request.url.pathname === "/api/slow") await slowReleased;
+        return Response.json({ path: request.url.pathname });
+      },
+    },
+    async ({ engine, target }) => {
+      try {
+        const previous = await engine.connection(0);
+        previous.send(
+          JSON.stringify({
+            type: "request",
+            requestId: "slow",
+            request: { method: "GET", url: `${target.url}/api/slow` },
+          }),
+        );
+        await waitFor(() => target.requests.length === 1 || undefined, "slow request at the target");
+
+        previous.terminate();
+        const next = await engine.connection(1);
+        const frame = await next.request({ method: "GET", url: `${target.url}/api/items` });
+
+        expect(frame.error).toStrictEqual(undefined);
+        expect(frame.response?.statusCode).toStrictEqual(200);
+      } finally {
+        releaseSlow();
+      }
+    },
+  );
+});
+
 test("sends control-plane requests through HTTP_PROXY", async () => {
   const proxied: string[] = [];
   const proxy = createHttpServer((request, response) => {

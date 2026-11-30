@@ -284,6 +284,7 @@ if (import.meta.main) {
       logger,
     ),
   ]);
-  // A WebSocket whose peer never answers the close frame keeps its socket open.
+  // Last resort: a forwarded request that ignores cancellation, or a platform
+  // connection that could not be closed, must not delay the exit.
   setTimeout(() => process.exit(0), shutdownGraceMs).unref();
 }
