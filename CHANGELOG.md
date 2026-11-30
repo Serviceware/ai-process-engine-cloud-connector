@@ -4,6 +4,16 @@ All notable changes to the Serviceware AI Process Engine - Cloud Connector are
 documented in this file. Releases follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.1.1 - 2026-11-30
+
+### Fixed
+
+- Close the previous platform connection when Serviceware AI Process Engine does not answer the connector's close frame within one second. Before, that connection stayed open after a reconnect and silently dropped requests the platform still sent on it. When the platform sends a close frame and then leaves the connection open, the connector now closes it at the next heartbeat plus one second; before, it stayed open, and with the heartbeat timeout disabled the connector never reconnected. A connection whose peer stays silent past the heartbeat timeout is now replaced without waiting for the drain, close frames carry code 1000 with a reason, and the Compose templates and `docker run` example allow 35 seconds to stop so the drain can finish.
+- Keep `CLOUD_CONNECTOR_MAX_CONCURRENT_REQUESTS` across reconnects, and cancel forwarded requests whose platform connection is closing. Requests still running when the drain times out, or when the platform connection closes, are now cancelled instead of running until their forwarding timeout, because their responses can no longer reach the platform. Before, a new connection could start another full set of requests while the old ones still ran, so internal targets could receive more requests than the limit allows.
+- Run on Node.js 24.22.3 instead of 24.22.1.
+- Update undici from 7.30.0 to 7.30.2. This fixes two ways a malicious or compromised HTTPS target could crash the connector: TLS 1.2 renegotiation with a certificate for another host name (CVE-2026-87018) and responses with more than five content codings (CVE-2026-109869).
+- Reject an `http:` control-plane issuer when the Cloud host uses `https:`, validate OAuth2 issuers from environment variables before requesting tokens, reject fragments in OAuth2 issuers, apply header remove, set, and add operations across matching rules in order, and report invalid OAuth2 token responses, failed health checks, and failed response bodies with clear errors.
+
 ## 1.1.0 - 2026-10-22
 
 ### Added

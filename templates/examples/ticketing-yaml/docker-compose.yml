@@ -10,7 +10,7 @@
 
 services:
   cloud-connector:
-    image: ghcr.io/serviceware/cloud-connector:1.1.0
+    image: ghcr.io/serviceware/cloud-connector:1.1.1
     container_name: ticketing-cloud-connector
     restart: always
     # Allow CLOUD_CONNECTOR_DRAIN_TIMEOUT_SECONDS plus 5 seconds to stop, so
