@@ -40,11 +40,3 @@ services:
     volumes:
       # Complete hot-reloadable operating configuration.
       - ./config:/config:ro
-
-    healthcheck:
-      test: ["CMD", "node", "--permission", "--allow-fs-read=/app/", "runtime/health-check.ts"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      # Covers the initial WebSocket connection setup
-      start_period: 15s

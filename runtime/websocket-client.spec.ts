@@ -1040,7 +1040,7 @@ async function startUnresponsivePeer(): Promise<UnresponsivePeer> {
   const server = createServer((socket) => {
     sockets.push(socket);
     socket.on("close", () => (connectionClosed = true));
-    socket.on("data", (chunk) => {
+    socket.on("data", (chunk: Buffer) => {
       received = Buffer.concat([received, chunk]);
       if (upgraded) return;
       const head = received.toString("latin1");
