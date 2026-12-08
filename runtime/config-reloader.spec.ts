@@ -196,6 +196,7 @@ test("watchConfigFile coalesces rapid writes into one reload after the debounce"
 test("watchConfigFile skips rewrites with identical content", async () => {
   const directory = await mkdtemp(join(tmpdir(), "cloud-connector-"));
   const file = join(directory, "cloud-connector.yml");
+  const replacement = join(directory, "cloud-connector.yml.next");
   const abortController = new AbortController();
   const reload = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
   const reloader = { reload } as unknown as ConfigReloader;
@@ -205,7 +206,9 @@ test("watchConfigFile skips rewrites with identical content", async () => {
     const watcher = watchConfigFile(file, reloader, abortController.signal, 5, 5);
     await delay(20);
 
-    await writeFile(file, yaml("https://internal.example"));
+    // In-place writeFile truncates first; the 5ms poll could read the empty file.
+    await writeFile(replacement, yaml("https://internal.example"));
+    await rename(replacement, file);
     await delay(100);
 
     expect(reload).not.toHaveBeenCalled();
