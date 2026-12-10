@@ -6,9 +6,11 @@ import type { ConnectorConfig } from "./config.ts";
 import { ConnectorRuntime, type ProtocolExecutor } from "./connector.ts";
 import { createLogger } from "./logger.ts";
 import { createRuntimeStatus } from "./runtime-status.ts";
+import { connectorVersion } from "./version.ts";
 import {
   closeHandshakeTimeoutMs,
   computeBackoffDelay,
+  connectHeaders,
   delay,
   ReloadableWebSocketClient,
   runCloudWebSocketClient,
@@ -31,6 +33,7 @@ const baseConfig: ConnectorConfig = {
   maxResponseBodyBytes: 10_485_760,
   maxConcurrentRequests: 100,
   drainTimeoutMs: 50,
+  instanceName: undefined,
   logLevel: "error",
   forwarding: [
     {
@@ -44,6 +47,21 @@ const silentLogger = createLogger("error", {
   error: () => undefined,
   info: () => undefined,
   warn: () => undefined,
+});
+
+test("connectHeaders sends the connector version and leaves out an unset instance name", () => {
+  expect(connectHeaders(baseConfig, "token")).toStrictEqual({
+    Authorization: "Bearer token",
+    "X-Cloud-Connector-Version": connectorVersion,
+  });
+});
+
+test("connectHeaders sends the instance name when set", () => {
+  expect(connectHeaders({ ...baseConfig, instanceName: "eu-west-1" }, "token")).toStrictEqual({
+    Authorization: "Bearer token",
+    "X-Cloud-Connector-Version": connectorVersion,
+    "X-Cloud-Connector-Instance": "eu-west-1",
+  });
 });
 
 test("computeBackoffDelay is deterministic with no jitter and grows then saturates", () => {
@@ -89,6 +107,7 @@ test("runCloudWebSocketClient opens sockets, sends heartbeats, and closes on abo
 
     expect(socket.url).toStrictEqual("wss://cloud.example/ws");
     expect(socket.options?.headers?.Authorization).toStrictEqual("Bearer access-token");
+    expect(socket.options?.headers?.["X-Cloud-Connector-Version"]).toStrictEqual(connectorVersion);
     expect(socket.closed).toStrictEqual(true);
     expect(JSON.parse(socket.sent[0]).type).toStrictEqual("heartbeat");
   });

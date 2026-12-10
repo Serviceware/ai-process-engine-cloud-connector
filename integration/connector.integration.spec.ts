@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 import { ConnectorProcess } from "./connector-process.ts";
 import { StubAiProcessEngine } from "./stub-ai-process-engine.ts";
 import { escapeRegExp, StubTarget, type TargetHandler } from "./stub-target.ts";
+import { connectorVersion } from "../runtime/version.ts";
 import { waitFor } from "./wait.ts";
 
 const clientId = "integration-client";
@@ -100,6 +101,15 @@ async function withConnector(options: FixtureOptions, run: (fixture: Fixture) =>
   }
 }
 
+test("sends the configured instance name on connect", async () => {
+  await withConnector({ env: { CLOUD_CONNECTOR_INSTANCE_NAME: "eu-west-1" } }, async ({ engine }) => {
+    const connection = await engine.connection(0);
+
+    expect(connection.instanceName).toStrictEqual("eu-west-1");
+    expect(connection.connectorVersion).toStrictEqual(connectorVersion);
+  });
+});
+
 test("connects with client credentials and reports readiness", async () => {
   await withConnector({}, async ({ engine, connector }) => {
     const connection = await engine.connection(0);
@@ -114,6 +124,8 @@ test("connects with client credentials and reports readiness", async () => {
     expect(connection.purpose).toStrictEqual("integration");
     expect(engine.issuedTokens.length).toStrictEqual(1);
     expect(connection.authorization).toStrictEqual(`Bearer ${engine.issuedTokens[0]}`);
+    expect(connection.connectorVersion).toStrictEqual(connectorVersion);
+    expect(connection.instanceName).toStrictEqual(null);
 
     const ready = await connector.ready();
     expect(ready.status).toStrictEqual(200);
@@ -442,6 +454,19 @@ test("exits with EX_CONFIG for an invalid configuration", async () => {
 
       expect(code).toStrictEqual(78);
       expect(output).toMatch(/FATAL: invalid configuration: .*forwarding must be a non-empty array of rules/);
+      expect(engine.tokenRequests.length).toStrictEqual(0);
+    },
+  );
+});
+
+test("exits with EX_CONFIG for an invalid instance name", async () => {
+  await withConnector(
+    { env: { CLOUD_CONNECTOR_INSTANCE_NAME: "has space" }, waitUntilReady: false },
+    async ({ engine, connector }) => {
+      const { code, output } = await connector.waitForExit();
+
+      expect(code).toStrictEqual(78);
+      expect(output).toMatch(/FATAL: invalid configuration: CLOUD_CONNECTOR_INSTANCE_NAME must be 1 to 64 characters/);
       expect(engine.tokenRequests.length).toStrictEqual(0);
     },
   );

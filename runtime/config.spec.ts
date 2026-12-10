@@ -41,6 +41,7 @@ test("loadEnvironmentConfig keeps only credentials and resilience tuning", () =>
     maxResponseBodyBytes: 10_485_760,
     maxConcurrentRequests: 100,
     drainTimeoutMs: 30_000,
+    instanceName: undefined,
   });
 });
 
@@ -97,6 +98,24 @@ test("loadEnvironmentConfig reads explicit resilience tuning", () => {
   expect(config.maxResponseBodyBytes).toStrictEqual(2_048);
   expect(config.maxConcurrentRequests).toStrictEqual(12);
   expect(config.drainTimeoutMs).toStrictEqual(4_000);
+});
+
+test("loadEnvironmentConfig reads an optional instance name", () => {
+  for (const name of ["a", "eu-west.connector_2", "x".repeat(64)]) {
+    const config = loadEnvironmentConfig({ ...requiredEnvironment, CLOUD_CONNECTOR_INSTANCE_NAME: ` ${name} ` });
+    expect(config.instanceName).toStrictEqual(name);
+  }
+  expect(
+    loadEnvironmentConfig({ ...requiredEnvironment, CLOUD_CONNECTOR_INSTANCE_NAME: "  " }).instanceName,
+  ).toStrictEqual(undefined);
+});
+
+test("loadEnvironmentConfig rejects instance names outside the allowed characters and length", () => {
+  for (const name of ["x".repeat(65), "has space", "Süd", "a/b", "a:b", "line\nbreak"]) {
+    expect(() => loadEnvironmentConfig({ ...requiredEnvironment, CLOUD_CONNECTOR_INSTANCE_NAME: name })).toThrow(
+      "CLOUD_CONNECTOR_INSTANCE_NAME must be 1 to 64 characters",
+    );
+  }
 });
 
 test("loadEnvironmentConfig rejects invalid resilience ratios and factors", () => {

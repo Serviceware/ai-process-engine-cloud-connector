@@ -26,14 +26,18 @@ export class StubConnection {
   readonly closed: Promise<void>;
   readonly purpose: string;
   readonly authorization: string | null;
+  readonly connectorVersion: string | null;
+  readonly instanceName: string | null;
   private readonly socket: WebSocket;
   private readonly transport: Duplex;
 
-  constructor(socket: WebSocket, transport: Duplex, purpose: string, authorization: string | null) {
+  constructor(socket: WebSocket, transport: Duplex, purpose: string, request: IncomingMessage) {
     this.socket = socket;
     this.transport = transport;
     this.purpose = purpose;
-    this.authorization = authorization;
+    this.authorization = request.headers.authorization ?? null;
+    this.connectorVersion = singleHeader(request, "x-cloud-connector-version");
+    this.instanceName = singleHeader(request, "x-cloud-connector-instance");
     this.closed = new Promise((resolve) => {
       socket.once("close", () => resolve());
     });
@@ -195,7 +199,12 @@ export class StubAiProcessEngine {
       return;
     }
     this.webSockets.handleUpgrade(request, socket, head, (webSocket) => {
-      this.connections.push(new StubConnection(webSocket, socket, decodeURIComponent(connect[1]), authorization));
+      this.connections.push(new StubConnection(webSocket, socket, decodeURIComponent(connect[1]), request));
     });
   }
+}
+
+function singleHeader(request: IncomingMessage, name: string): string | null {
+  const value = request.headers[name];
+  return typeof value === "string" ? value : null;
 }
