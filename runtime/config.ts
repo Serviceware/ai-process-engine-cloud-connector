@@ -87,6 +87,8 @@ export type EnvironmentConfig = {
   maxResponseBodyBytes: number;
   maxConcurrentRequests: number;
   drainTimeoutMs: number;
+  /** Optional name the operator shares with the platform to tell instances apart. */
+  instanceName: string | undefined;
 };
 
 /** Complete validated snapshot used by the runtime. */
@@ -114,6 +116,8 @@ const defaultMaxResponseBodyBytes = 10 * 1024 * 1024;
 const defaultMaxConcurrentRequests = 100;
 const defaultDrainTimeoutSeconds = 30;
 const serverHeartbeatIntervalMs = 30_000;
+
+const instanceNamePattern = /^[A-Za-z0-9._-]{1,64}$/;
 
 const supportedMethods = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
 
@@ -184,6 +188,7 @@ export function loadEnvironmentConfig(env: Record<string, string | undefined> = 
         defaultDrainTimeoutSeconds,
         "CLOUD_CONNECTOR_DRAIN_TIMEOUT_SECONDS",
       ) * 1000,
+    instanceName: readInstanceName(env.CLOUD_CONNECTOR_INSTANCE_NAME),
   };
 }
 
@@ -632,6 +637,15 @@ function readRequiredUrl(value: string | undefined, name: string, allowedProtoco
 function readRequiredText(value: string | undefined, name: string): string {
   const trimmed = value?.trim();
   if (!trimmed) throw new Error(`${name} is required`);
+  return trimmed;
+}
+
+function readInstanceName(value: string | undefined): string | undefined {
+  if (value === undefined || value.trim() === "") return undefined;
+  const trimmed = value.trim();
+  if (!instanceNamePattern.test(trimmed)) {
+    throw new Error("CLOUD_CONNECTOR_INSTANCE_NAME must be 1 to 64 characters of A-Z, a-z, 0-9, '.', '_' or '-'");
+  }
   return trimmed;
 }
 

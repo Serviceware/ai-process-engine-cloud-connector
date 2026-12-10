@@ -463,8 +463,11 @@ connector-defined names or defaults.
 | `CLOUD_CONNECTOR_MAX_RESPONSE_BODY_BYTES`   |    No    | `10485760` | Maximum buffered target response size.                            |
 | `CLOUD_CONNECTOR_MAX_CONCURRENT_REQUESTS`   |    No    |      `100` | Maximum forwarded requests in flight, across reconnects.          |
 | `CLOUD_CONNECTOR_DRAIN_TIMEOUT_SECONDS`     |    No    |       `30` | Time allowed for requests to finish during reconnect or shutdown. |
+| `CLOUD_CONNECTOR_INSTANCE_NAME`             |    No    |          — | Name shown for this instance in the platform's connector status.  |
 
-All durations must be whole seconds. The liveness window must be greater than
+All durations must be whole seconds. `CLOUD_CONNECTOR_INSTANCE_NAME` takes 1 to
+64 characters of `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`; see
+[Installation](docs/INSTALLATION.md#production-deployment). The liveness window must be greater than
 the maximum reconnect delay and the configured heartbeat timeout.
 
 To set an optional variable, set it in the terminal like the required ones and

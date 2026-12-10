@@ -10,6 +10,7 @@ import { createLogger } from "./logger.ts";
 import type { Fetcher } from "./outbound-url-policy.ts";
 import { createHeartbeatFrame, serializeFrame } from "./protocol.ts";
 import { createRuntimeStatus, type RuntimeStatus } from "./runtime-status.ts";
+import { connectorVersion } from "./version.ts";
 
 type OpenOutcome = {
   /** True if the socket stayed open longer than the stable threshold. */
@@ -165,6 +166,14 @@ export function computeBackoffDelay(
   return Math.round(floor + rng() * (cap - floor));
 }
 
+export function connectHeaders(config: ConnectorConfig, accessToken: string): Record<string, string> {
+  return {
+    Authorization: `Bearer ${accessToken}`,
+    "X-Cloud-Connector-Version": connectorVersion,
+    ...(config.instanceName === undefined ? {} : { "X-Cloud-Connector-Instance": config.instanceName }),
+  };
+}
+
 async function openWebSocket(
   config: ConnectorConfig,
   runtime: ConnectorRuntime,
@@ -187,9 +196,7 @@ async function openWebSocket(
     let failure: string | undefined;
     let connection: Duplex | undefined;
     const socket = new WebSocket(config.websocketUrl, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
+      headers: connectHeaders(config, accessToken),
       dispatcher: getGlobalDispatcher().compose(
         recordFailure((reason) => (failure = reason)),
         captureUpgrade((upgraded) => (connection = upgraded)),

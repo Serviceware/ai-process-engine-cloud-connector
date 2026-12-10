@@ -20,6 +20,7 @@ import { fetchWithoutOutboundUrlPolicy } from "./outbound-url-policy.ts";
 import { createRuntimeStatus, type RuntimeStatus } from "./runtime-status.ts";
 import { delay, ReloadableWebSocketClient } from "./websocket-client.ts";
 import { createOAuthTokenCache, createYamlForwardingExecutor, type OAuthTokenCache } from "./yaml-forwarding.ts";
+import { connectorVersion } from "./version.ts";
 
 /** Exit codes (sysexits.h) so a supervisor can distinguish failure modes. */
 const EX_SOFTWARE = 70;
@@ -171,6 +172,11 @@ function closed(server: Server): Promise<void> {
   return new Promise((resolve) => server.once("close", () => resolve()));
 }
 
+function logStartup(config: ConnectorConfig, logger: RuntimeLogger): void {
+  const instance = config.instanceName === undefined ? "" : ` as instance ${config.instanceName}`;
+  logger.info(`Starting Cloud Connector ${connectorVersion}${instance}`);
+}
+
 function logOutboundPolicy(config: ConnectorConfig, logger: RuntimeLogger): void {
   const patterns = config.forwarding.length;
   logger.info(`YAML forwarding policy active with ${patterns} target rule(s)`);
@@ -189,6 +195,7 @@ if (import.meta.main) {
     environment = loadEnvironmentConfig();
     config = combineConfig(environment, await loadVolumeConfig(configPath));
     logger = createReloadableLogger(config.logLevel);
+    logStartup(config, logger);
     logOutboundPolicy(config, logger);
   } catch (error) {
     console.error("[cloud-connector] FATAL: invalid configuration:", error instanceof Error ? error.message : error);
