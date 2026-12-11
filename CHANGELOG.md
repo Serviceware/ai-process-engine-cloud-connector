@@ -4,6 +4,17 @@ All notable changes to the Serviceware AI Process Engine - Cloud Connector are
 documented in this file. Releases follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 - 2026-12-11
+
+### Added
+
+- Send the connector version, and an optional instance name from `CLOUD_CONNECTOR_INSTANCE_NAME`, to the platform when connecting.
+
+### Fixed
+
+- Run on Node.js 24.23.0 instead of 24.22.3.
+- The image no longer contains npm or Corepack. The connector needs only Node.js, and removing them drops their bundled packages and the vulnerabilities reported in them.
+
 ## 1.1.1 - 2026-11-30
 
 ### Fixed
