@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
-import { bumpVersion, parseChangeset, renderChangeset } from "./changeset.ts";
+import { parseChangeset, renderChangeset } from "./changeset.ts";
 
 const changesetScript = fileURLToPath(new URL("./changeset.ts", import.meta.url));
 const execFileAsync = promisify(execFile);
@@ -63,18 +63,6 @@ test("rejects empty front matter that still has a summary", () => {
   expect(() => parseChangeset("---\n---\n\nStray text.\n", ".changeset/y.md")).toThrow(
     ".changeset/y.md is empty but still contains a summary",
   );
-});
-
-test("bumps semantic versions", () => {
-  expect(bumpVersion("1.0.0", "patch")).toStrictEqual("1.0.1");
-  expect(bumpVersion("1.2.3", "minor")).toStrictEqual("1.3.0");
-  expect(bumpVersion("0.8.7", "major")).toStrictEqual("1.0.0");
-  expect(() => bumpVersion("v1.0.0", "patch")).toThrow("Version must use MAJOR.MINOR.PATCH");
-});
-
-test("rejects versions that are not MAJOR.MINOR.PATCH", () => {
-  expect(() => bumpVersion("1.2", "minor")).toThrow("Version must use MAJOR.MINOR.PATCH, got 1.2");
-  expect(() => bumpVersion("1.2.3-rc.1", "patch")).toThrow("Version must use MAJOR.MINOR.PATCH, got 1.2.3-rc.1");
 });
 
 test("changeset add fails clearly when standard input is closed", async () => {
@@ -349,12 +337,38 @@ test("changeset version inserts the release before a changelog that starts with 
   });
 });
 
+test("changeset next prints the version the pending changesets release without changing files", async () => {
+  await withWorkspace(async (root) => {
+    await writeChangeset(root, "a.md", '---\n"@serviceware/cloud-connector": patch\n---\n\nFix retry.\n');
+    await writeChangeset(root, "b.md", '---\n"@serviceware/cloud-connector": minor\n---\n\nAdd export.\n');
+    await writeChangeset(root, "c.md", emptyChangeset);
+
+    const result = await runChangeset(root, ["next"]);
+
+    expect(result.code).toStrictEqual(0);
+    expect(result.stdout).toStrictEqual("1.3.0\n");
+    expect(await readFile(join(root, "package.json"), "utf8")).toStrictEqual(packageJson);
+    expect(await changesetFiles(root)).toStrictEqual(["a.md", "b.md", "c.md"]);
+  });
+});
+
+test("changeset next prints the next patch without a pending release changeset", async () => {
+  await withWorkspace(async (root) => {
+    await writeChangeset(root, "a.md", emptyChangeset);
+
+    const result = await runChangeset(root, ["next"]);
+
+    expect(result.code).toStrictEqual(0);
+    expect(result.stdout).toStrictEqual("1.2.4\n");
+  });
+});
+
 test("changeset prints usage for an unknown command", async () => {
   await withWorkspace(async (root) => {
     const result = await runChangeset(root, []);
 
     expect(result.code).toStrictEqual(1);
-    expect(result.stderr).toContain("Usage: changeset.ts add [--empty] | status [--since=REF] | version");
+    expect(result.stderr).toContain("Usage: changeset.ts add [--empty] | status [--since=REF] | version | next");
   });
 });
 

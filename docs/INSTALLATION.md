@@ -47,7 +47,8 @@ must be a safe regular expression over the complete absolute URL, anchored with
 and atomic replacement updates can be detected.
 
 The connector sends its version to the platform when it connects, and the
-platform shows it in the connector status. When you run several connectors for
+platform shows it in the connector status. Development images report a pre-release
+of the next version, like `1.2.0-dev.1f4a153`. When you run several connectors for
 one purpose, set `CLOUD_CONNECTOR_INSTANCE_NAME` on each, for example
 `eu-west-1`, to tell them apart there and in support cases. The platform stores
 and displays the name, so do not use internal host names or other details you do

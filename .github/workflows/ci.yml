@@ -296,6 +296,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
       # A package.json version without its tag comes from a merged release pull request.
       - name: Detect an unreleased version
         id: release
@@ -304,8 +307,8 @@ jobs:
           status=0
           git ls-remote --exit-code --tags origin "refs/tags/v${version}" > /dev/null || status=$?
           case "${status}" in
-            0) required=false ;;
-            2) required=true ;;
+            0) required=false image_version="$(node scripts/changeset.ts next)-dev.${GITHUB_SHA::7}" ;;
+            2) required=true image_version="${version}" ;;
             *)
               echo "::error::Cannot read tag v${version} from origin (git ls-remote exit ${status})."
               exit 1
@@ -313,6 +316,7 @@ jobs:
           esac
           {
             echo "required=${required}"
+            echo "image-version=${image_version}"
             echo "version=${version}"
             echo "minor=${version%.*}"
             echo "major=${version%%.*}"
@@ -354,6 +358,8 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           sbom: true
+          build-args: |
+            VERSION=${{ steps.release.outputs.image-version }}
           cache-from: type=gha,scope=development
           cache-to: type=gha,mode=max,scope=development
           tags: ${{ steps.metadata.outputs.tags }}
