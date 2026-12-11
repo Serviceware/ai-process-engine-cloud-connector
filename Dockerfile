@@ -9,11 +9,14 @@ LABEL org.opencontainers.image.title="Serviceware AI Process Engine - Cloud Conn
 # Create app directory
 WORKDIR /app
 
-# Install production dependencies exactly as locked.
+# Install production dependencies exactly as locked, then remove the package
+# managers: the connector runs on node alone.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN corepack enable \
     && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile --prod --ignore-scripts \
-    && rm -rf "$(pnpm store path)" /root/.cache
+    && rm -rf "$(pnpm store path)" /root/.cache \
+    && corepack disable \
+    && rm -rf /usr/local/lib/node_modules /usr/local/bin/corepack /usr/local/bin/npm /usr/local/bin/npx
 
 COPY runtime/ ./runtime/
 

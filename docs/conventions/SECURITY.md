@@ -48,6 +48,10 @@ network boundary; it is checked before a request reaches the proxy
 configured by `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`. Keep the granted
 read paths minimal.
 
+The image ships Node.js without package managers: the `Dockerfile` installs
+the production dependencies with pnpm and then removes npm, Corepack, and pnpm.
+Do not reinstall them in the final image.
+
 Add dependencies only when the standard library or a small local implementation
 is insufficient. Pin dependencies in `pnpm-lock.yaml` and preserve frozen
 resolution (`pnpm install --frozen-lockfile`) in CI and the container build.
