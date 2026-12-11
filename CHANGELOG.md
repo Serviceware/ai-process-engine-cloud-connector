@@ -4,6 +4,18 @@ All notable changes to the Serviceware AI Process Engine - Cloud Connector are
 documented in this file. Releases follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 - 2026-12-11
+
+### Added
+
+- Send the connector version, and an optional instance name from `CLOUD_CONNECTOR_INSTANCE_NAME`, to the platform when connecting.
+
+### Fixed
+
+- Run on Node.js 24.23.0 instead of 24.22.3.
+- The image no longer contains npm or Corepack. The connector needs only Node.js, and removing them drops their bundled packages and the vulnerabilities reported in them.
+- The Docker Compose templates use the health check built into the image instead of their own `healthcheck` command. If you copied a template, remove the `test` line from its `healthcheck` block; the image provides the command and your timings still apply. A health check command of your own has to match the permission flags of the image version and breaks with the upcoming Node.js 26 upgrade.
+
 ## 1.1.1 - 2026-11-30
 
 ### Fixed
