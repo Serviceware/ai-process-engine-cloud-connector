@@ -65,5 +65,13 @@ ARM64 under the moving `dev` tag and the immutable `sha-<full-commit-sha>` tag.
 The workflow pulls the commit tag with its GHCR token. Build provenance is
 stored in GitHub's attestation service without publishing a non-pullable
 `sha256-*` registry tag. Older `sha256-*` package entries are attestations, not
-images. Use these tags for integration testing only; production deployments
-should stay on a complete semantic version.
+images. A development image reports the version the pending Changesets will
+release as a pre-release, `<next-version>-dev.<short-commit-sha>`, for example
+`1.2.0-dev.1f4a153` after release `1.1.1` with a pending `minor` Changeset, so
+it sorts after the last release and before the next one. Without a pending
+release Changeset the next version is the next patch;
+`pnpm run changeset:next` prints it. The workflow passes the reported version
+as the `VERSION` build argument. Images built without it, such as local
+builds, and runs from source report the next patch plus `-dev`. Use these tags
+for integration testing only; production deployments should stay on a complete
+semantic version.

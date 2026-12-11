@@ -1,10 +1,11 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { createInterface, type Interface } from "node:readline";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-
-export type Bump = "patch" | "minor" | "major";
+import { type Bump, bumpVersion, readPackageVersion } from "../runtime/version.ts";
 
 export type Changeset = {
   bump?: Bump;
@@ -54,21 +55,6 @@ export function parseChangeset(content: string, path = "changeset"): Changeset {
 
 export function renderChangeset(bump: Bump, summary: string): string {
   return `---\n"${packageName}": ${bump}\n---\n\n${summary}\n`;
-}
-
-export function bumpVersion(version: string, bump: Bump): string {
-  const match = version.match(/^(\d+)\.(\d+)\.(\d+)$/);
-  if (!match) {
-    throw new Error(`Version must use MAJOR.MINOR.PATCH, got ${version}`);
-  }
-
-  const [, majorText, minorText, patchText] = match;
-  const major = Number(majorText);
-  const minor = Number(minorText);
-  const patch = Number(patchText);
-  if (bump === "major") return `${major + 1}.0.0`;
-  if (bump === "minor") return `${major}.${minor + 1}.0`;
-  return `${major}.${minor}.${patch + 1}`;
 }
 
 async function listChangesetPaths(): Promise<string[]> {
@@ -250,6 +236,12 @@ async function versionRelease(): Promise<void> {
   await Promise.all(paths.map((path) => unlink(path)));
 }
 
+/** Without a pending release Changeset the next release is at least a patch. */
+async function printNextVersion(): Promise<void> {
+  const bump = selectBump(await readChangesets(await listChangesetPaths())) ?? "patch";
+  console.log(bumpVersion(readPackageVersion(pathToFileURL(resolve("package.json"))), bump));
+}
+
 type JsonObject = Record<string, unknown>;
 
 async function readJson(path: string): Promise<JsonObject> {
@@ -265,7 +257,8 @@ async function main(): Promise<void> {
   if (command === "add") return await addChangeset(args);
   if (command === "status") return await validateStatus(args);
   if (command === "version") return await versionRelease();
-  throw new Error("Usage: changeset.ts add [--empty] | status [--since=REF] | version");
+  if (command === "next") return await printNextVersion();
+  throw new Error("Usage: changeset.ts add [--empty] | status [--since=REF] | version | next");
 }
 
 if (import.meta.main) await main();

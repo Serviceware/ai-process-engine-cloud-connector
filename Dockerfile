@@ -20,6 +20,9 @@ RUN corepack enable \
 
 COPY runtime/ ./runtime/
 
+ARG VERSION
+RUN if [ -n "${VERSION}" ]; then printf '%s\n' "${VERSION}" > version; fi
+
 # Non-root user (Node image uses uid 1000)
 USER node
 
