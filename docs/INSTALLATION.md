@@ -33,7 +33,8 @@ Configure the workload with:
 - a stop grace period of at least `CLOUD_CONNECTOR_DRAIN_TIMEOUT_SECONDS` plus
   5 seconds (35 seconds by default), for example
   `terminationGracePeriodSeconds: 35` in Kubernetes; and
-- an optional port mapping for the probe service on container port `8080`.
+- an optional port mapping for the probe service on container port `8080`
+  (see [Health checks](#health-checks)).
 
 The OAuth service account needs the **Advanced Cloud Connector** permission. See
 the [complete environment variable table](../README.md#environment-variables)
@@ -61,6 +62,73 @@ for the first time.
 Do not store credentials in a container manifest. Reference secrets managed by
 the deployment platform, and restrict access to both those secrets and the
 mounted forwarding policy.
+
+## Health checks
+
+The probe service on container port `8080` answers `/health` while the process
+runs and `/ready` while the platform connection is open. `/ready` answers HTTP
+`503` during a reconnect, which the connector handles on its own, so do not
+restart the container on a failing `/ready`.
+
+With Docker, Docker Compose, Docker Swarm, or Podman, the health check built
+into the image probes `/health`. Do not set your own health check command; it
+has to match the permission flags of the image version. To change only the
+timing, set it without a command, for example in Compose:
+
+```yaml
+healthcheck:
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 15s
+```
+
+Kubernetes, Amazon ECS, and Nomad ignore the health check in the image. Use HTTP
+checks there. In Kubernetes:
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  periodSeconds: 30
+  timeoutSeconds: 3
+readinessProbe:
+  httpGet:
+    path: /ready
+    port: 8080
+  periodSeconds: 10
+```
+
+In Nomad, with a `probe` port mapped to container port `8080`:
+
+```hcl
+service {
+  name = "cloud-connector"
+  port = "probe"
+
+  check {
+    type     = "http"
+    path     = "/health"
+    interval = "30s"
+    timeout  = "3s"
+  }
+}
+```
+
+Amazon ECS container health checks run a command in the container, and the image
+has no HTTP client besides Node.js. Use the image's command and update it
+together with the image version:
+
+```json
+"healthCheck": {
+  "command": ["CMD", "node", "--permission", "--allow-net", "--allow-fs-read=/app/", "runtime/health-check.ts"],
+  "interval": 30,
+  "timeout": 3,
+  "retries": 3,
+  "startPeriod": 15
+}
+```
 
 ## Local testing with Docker Compose
 

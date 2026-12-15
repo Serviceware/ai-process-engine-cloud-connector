@@ -1,0 +1,5 @@
+---
+"@serviceware/cloud-connector": major
+---
+
+Run on Node.js 26 LTS instead of Node.js 24. The Node.js 26 permission model also restricts network access, so the connector and its health check now run with `--allow-net`; the inspector, FFI, and OpenSSL STORE loaders stay denied. Breaking: a health check that runs `runtime/health-check.ts` without `--allow-net` now fails with `ERR_ACCESS_DENIED` and marks the container unhealthy. Search your deployment configuration for `runtime/health-check.ts`. With Docker, Docker Compose, Docker Swarm, or Podman, remove that command, for example the Compose `healthcheck.test` line or `--health-cmd`; the image provides it, your timings still apply, and this works with both the current and the new image. On platforms that ignore the image health check, such as Kubernetes or Nomad, use HTTP checks against port `8080` instead: `/health` for liveness and `/ready` for readiness. HTTP checks are not affected. On Amazon ECS, add `--allow-net` to the command when you deploy the new image. See [Health checks](docs/INSTALLATION.md#health-checks). The templates no longer override the health check.

@@ -67,6 +67,7 @@ export class ConnectorProcess {
         process.execPath,
         [
           "--permission",
+          "--allow-net",
           `--allow-fs-read=${repositoryRoot}`,
           `--allow-fs-read=${directory}`,
           "runtime/main.ts",

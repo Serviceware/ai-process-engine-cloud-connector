@@ -4,7 +4,8 @@
 
 Node.js is the repository's only JavaScript and TypeScript runtime. Use the
 version from `.node-version`, keep scripts in the root `package.json`, and
-use pnpm through Corepack (`corepack enable`) at the version pinned in the
+use pnpm through Corepack (`npm install --global corepack@0.36.0`, then
+`corepack enable`) at the version pinned in the
 `packageManager` field. Commit `pnpm-lock.yaml` when dependencies change and
 install with `pnpm install --frozen-lockfile`. Do not add a second package
 manager or task runner.

@@ -1,4 +1,4 @@
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
 
 LABEL org.opencontainers.image.title="Serviceware AI Process Engine - Cloud Connector" \
     org.opencontainers.image.description="Connects Serviceware AI Process Engine to internal HTTP services" \
@@ -12,9 +12,10 @@ WORKDIR /app
 # Install production dependencies exactly as locked, then remove the package
 # managers: the connector runs on node alone.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN corepack enable \
+RUN npm install --global corepack@0.36.0 \
+    && corepack enable \
     && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile --prod --ignore-scripts \
-    && rm -rf "$(pnpm store path)" /root/.cache \
+    && rm -rf "$(pnpm store path)" /root/.cache /root/.npm \
     && corepack disable \
     && rm -rf /usr/local/lib/node_modules /usr/local/bin/corepack /usr/local/bin/npm /usr/local/bin/npx
 
@@ -33,9 +34,9 @@ EXPOSE 8080
 # start-period covers the initial WebSocket connect so the container is not
 # marked unhealthy while it is still establishing the first connection.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
-    CMD node --permission --allow-fs-read=/app/ runtime/health-check.ts || exit 1
+    CMD node --permission --allow-net --allow-fs-read=/app/ runtime/health-check.ts || exit 1
 
-# Start the connector. The permission model limits file reads to the
-# application and the mounted configuration; no writes, child processes,
-# workers, or native addons.
-CMD ["node", "--permission", "--allow-fs-read=/app/", "--allow-fs-read=/config/", "runtime/main.ts"]
+# Start the connector. The permission model grants network access and file
+# reads of the application and the mounted configuration; no writes, child
+# processes, workers, native addons, WASI, FFI, or inspector.
+CMD ["node", "--permission", "--allow-net", "--allow-fs-read=/app/", "--allow-fs-read=/config/", "runtime/main.ts"]

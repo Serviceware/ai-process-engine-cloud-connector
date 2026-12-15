@@ -575,12 +575,13 @@ winget install Schniz.fnm
 
 Set up your shell as described in the
 [fnm shell setup](https://github.com/Schniz/fnm#shell-setup), open a new shell,
-then install and select the Node.js version from `.node-version`. Corepack
+then install and select the Node.js version from `.node-version`. Node.js no longer bundles Corepack; once installed, it
 provides the pnpm version pinned in `package.json`:
 
 ```bash
 fnm install
 fnm use
+npm install --global corepack@0.36.0
 corepack enable
 pnpm install --frozen-lockfile
 pnpm run ci

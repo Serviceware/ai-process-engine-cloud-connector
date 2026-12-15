@@ -15,12 +15,14 @@ Thank you for improving the Serviceware AI Process Engine - Cloud Connector.
 Use the Node.js version from `.node-version`.
 [fnm](https://github.com/Schniz/fnm) reads it on Windows, macOS, and Linux; nvm
 reads only `.nvmrc`, and nvm for Windows reads neither. See
-[Development](README.md#development) for installing fnm. Corepack installs the
-pnpm version pinned in `package.json`:
+[Development](README.md#development) for installing fnm. Corepack, installed
+from npm since Node.js no longer bundles it, installs the pnpm version pinned
+in `package.json`:
 
 ```bash
 fnm install
 fnm use
+npm install --global corepack@0.36.0
 corepack enable
 pnpm install --frozen-lockfile
 pnpm run ci

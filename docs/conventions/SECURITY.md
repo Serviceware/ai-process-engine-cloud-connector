@@ -40,13 +40,14 @@ revealing internal addresses, credentials, or stack traces.
 ## Runtime permissions and dependencies
 
 The production container runs Node.js with the permission model
-(`--permission`) and grants only file reads of the application (`/app/`) and the
-mounted configuration (`/config/`). File writes, child processes, worker
-threads, native addons, and WASI stay denied. The Node.js 24 permission model
-does not restrict network or environment access; the outbound URL policy is the
-network boundary; it is checked before a request reaches the proxy
-configured by `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`. Keep the granted
-read paths minimal.
+(`--permission`) and grants only network access (`--allow-net`) and file reads
+of the application (`/app/`) and the mounted configuration (`/config/`). File
+writes, child processes, worker threads, native addons, WASI, FFI, the
+inspector, and OpenSSL STORE loaders stay denied. `--allow-net` cannot be scoped
+to hosts, and the permission model does not restrict environment access; the
+outbound URL policy is the network boundary; it is checked before a request
+reaches the proxy configured by `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`.
+Keep the granted read paths minimal.
 
 The image ships Node.js without package managers: the `Dockerfile` installs
 the production dependencies with pnpm and then removes npm, Corepack, and pnpm.
