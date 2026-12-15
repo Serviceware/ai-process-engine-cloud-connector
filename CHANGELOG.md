@@ -4,6 +4,12 @@ All notable changes to the Serviceware AI Process Engine - Cloud Connector are
 documented in this file. Releases follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.2.1 - 2026-12-15
+
+### Fixed
+
+- Update undici from 7.30.2 to 7.30.5. Fixes a connector crash when a target server closes the connection while a forwarded response is still streaming (CVE-2026-141997), and fails a request through an HTTPS proxy when the proxy drops the tunnel instead of retrying it forever.
+
 ## 1.2.0 - 2026-12-11
 
 ### Added
