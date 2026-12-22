@@ -205,7 +205,10 @@ test("watchConfigFile skips rewrites with identical content", async () => {
     const watcher = watchConfigFile(file, reloader, abortController.signal, 5, 5);
     await delay(20);
 
-    await writeFile(file, yaml("https://internal.example"));
+    // Replace atomically: an in-place write truncates first, and the watcher could read the empty file.
+    const replacement = join(directory, "replacement.yml");
+    await writeFile(replacement, yaml("https://internal.example"));
+    await rename(replacement, file);
     await delay(100);
 
     expect(reload).not.toHaveBeenCalled();
