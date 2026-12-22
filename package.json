@@ -31,17 +31,17 @@
   },
   "devDependencies": {
     "@goast/core": "0.7.1",
-    "@goast/typescript": "0.9.3",
-    "@types/node": "24.19.4",
+    "@goast/typescript": "0.10.0",
+    "@types/node": "24.19.5",
     "@types/ws": "8.18.2",
     "@vitest/coverage-v8": "5.1.2",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2",
-    "ws": "8.23.1"
+    "ws": "8.23.2"
   },
   "engines": {
     "node": ">=24.22.1 <25"
